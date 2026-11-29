@@ -11,6 +11,7 @@ import authRoutes from './routes/authRoutes.js';
 import movieRoutes from './routes/movieRoutes.js';
 import meRoutes from './routes/meRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import personRoutes from './routes/personRoutes.js';
 
 const app = express();
 
@@ -52,6 +53,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/movies', movieRoutes);
 app.use('/api/me', meRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/people', personRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

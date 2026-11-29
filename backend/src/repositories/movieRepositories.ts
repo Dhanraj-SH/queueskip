@@ -1,4 +1,4 @@
-import Movie from '../models/Movie';
+import Movie, { MovieRecord } from '../models/Movie';
 import type { ListMovieQuery, SearchMovieQuery } from '../validators/movie';
 
 export const listMovie = async (query: ListMovieQuery) => {
@@ -80,4 +80,4 @@ export const searchMovies = async (query: SearchMovieQuery) => {
             totalPages: Math.ceil(total / limit),
         },
     };
-};
+}
