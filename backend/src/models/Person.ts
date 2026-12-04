@@ -43,6 +43,13 @@ const personSchema = new Schema(
 );
 
 personSchema.index({ name: 1 });
+personSchema.index(
+    { name: 1, birthDate: 1 },
+    {
+        unique: true,
+        collation: { locale: 'en', strength: 2 },
+    },
+);
 
 export type PersonRecord = InferSchemaType<typeof personSchema>;
 

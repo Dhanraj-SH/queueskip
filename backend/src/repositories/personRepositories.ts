@@ -1,5 +1,6 @@
 import Movie from "../models/Movie"
-import Person from "../models/Person"
+import Person, { PersonRecord } from "../models/Person"
+import type { CreatePersonData } from "../validators/person";
 
 export const getPersonById = async (personId: string) => {
     const [person, movies] = await Promise.all([
@@ -35,4 +36,8 @@ export const getPersonById = async (personId: string) => {
         person,
         movies: filmography,
     };
+};
+
+export const createPerson = async (personData: CreatePersonData): Promise<PersonRecord> => {
+    return await Person.create(personData);
 };

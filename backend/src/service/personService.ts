@@ -1,5 +1,6 @@
-import { getPersonById } from "../repositories/personRepositories"
+import { createPerson, getPersonById } from "../repositories/personRepositories"
 import { AppError } from "../utils/appError";
+import type { CreatePersonData } from "../validators/person";
 
 export const getPersonService = async(personId: string) => {
     const person = await getPersonById(personId);
@@ -9,4 +10,8 @@ export const getPersonService = async(personId: string) => {
     }
 
     return person;
+};
+
+export const createPersonService = async(personData: CreatePersonData) => {
+    return await createPerson(personData);
 };
