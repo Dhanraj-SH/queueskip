@@ -3,7 +3,7 @@ import { authenticate } from "../middleware/authMiddleware";
 import { requireRole } from "../middleware/requireRole";
 import { getUserById, listUsers, updateUser } from "../controller/adminController";
 import { userRole } from "../utils/constants";
-import { createPerson, listPeople } from "../controller/personController";
+import { createPerson, listPeople, updatePerson } from "../controller/personController";
 
 const router = Router();
 
@@ -12,5 +12,6 @@ router.get("/users/:id", authenticate, requireRole(userRole.admin), getUserById)
 router.patch("/users/:id", authenticate, requireRole(userRole.admin), updateUser);
 router.get("/people", authenticate, requireRole(userRole.admin), listPeople);
 router.post("/people", authenticate, requireRole(userRole.admin), createPerson);
+router.patch("/people/:id", authenticate, requireRole(userRole.admin), updatePerson);
 
 export default router;

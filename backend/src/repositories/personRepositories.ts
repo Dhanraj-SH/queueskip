@@ -1,7 +1,18 @@
 import Movie from "../models/Movie"
 import Person, { PersonRecord } from "../models/Person"
+import type { ClientSession } from "mongoose";
 import { escapeRegex } from "../utils/escapeRegex";
-import type { CreatePersonData, ListPeopleQuery } from "../validators/person";
+import type { CreatePersonData, ListPeopleQuery, UpdatePersonData } from "../validators/person";
+
+export const fetchPersonById = async (personId: string, session?: ClientSession) => {
+    const query = Person.findById(personId);
+
+    if (session) {
+        query.session(session);
+    }
+
+    return await query.lean();
+};
 
 export const getPersonById = async (personId: string) => {
     const [person, movies] = await Promise.all([
@@ -66,4 +77,48 @@ export const listPeople = async (query: ListPeopleQuery) => {
             totalPages: Math.ceil(total / limit),
         },
     };
+};
+
+export const updatePerson = async ( personId: string, personData: UpdatePersonData, session: ClientSession ): Promise<PersonRecord | null> => {
+    const currentPerson = await fetchPersonById(personId, session);
+
+    if (!currentPerson) {
+        return null;
+    }
+
+    const updatedPerson = await Person.findByIdAndUpdate(
+        personId,
+        { $set: personData },
+        { returnDocument: "after", runValidators: true, session },
+    );
+
+    if (!updatedPerson) {
+        return null;
+    }
+
+    if (personData.name !== undefined && personData.name !== currentPerson.name) {
+        await Movie.updateMany(
+            {
+                $or: [
+                    { 'cast.personId': personId },
+                    { 'crew.personId': personId },
+                ],
+            },
+            {
+                $set: {
+                    'cast.$[castMember].name': personData.name,
+                    'crew.$[crewMember].name': personData.name,
+                },
+            },
+            {
+                arrayFilters: [
+                    { 'castMember.personId': personId },
+                    { 'crewMember.personId': personId },
+                ],
+                session,
+            },
+        );
+    }
+
+    return updatedPerson;
 };
