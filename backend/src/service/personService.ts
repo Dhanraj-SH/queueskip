@@ -1,6 +1,10 @@
-import { createPerson, getPersonById } from "../repositories/personRepositories"
+import { createPerson, getPersonById, listPeople } from "../repositories/personRepositories"
 import { AppError } from "../utils/appError";
-import type { CreatePersonData } from "../validators/person";
+import type { CreatePersonData, ListPeopleQuery } from "../validators/person";
+
+export const listPeopleService = async (query: ListPeopleQuery) => {
+    return await listPeople(query);
+};
 
 export const getPersonService = async(personId: string) => {
     const person = await getPersonById(personId);

@@ -3,11 +3,7 @@ import { movieGenres } from '../utils/genres';
 import { movieStatus, type MovieStatus } from '../utils/constants';
 import { movieLanguages } from '../utils/languages';
 import { movieCertifications } from '../utils/certifications';
-
-export const paginationSchema = z.object({
-    page: z.coerce.number().int().positive().default(1),
-    limit: z.coerce.number().int().positive().max(100).default(20)
-});
+import { paginationSchema } from './common';
 
 const movieStatusValues = Object.values(movieStatus) as [MovieStatus, ...MovieStatus[]];
 

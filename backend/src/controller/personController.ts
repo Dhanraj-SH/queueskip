@@ -1,7 +1,17 @@
 import { RequestHandler } from "express";
-import { createPersonService, getPersonService } from "../service/personService";
+import { createPersonService, getPersonService, listPeopleService } from "../service/personService";
 import { validateObjectId } from "../validators/common";
-import { createPersonSchema } from "../validators/person";
+import { createPersonSchema, listPeopleQuerySchema } from "../validators/person";
+
+export const listPeople: RequestHandler = async (req, res, next): Promise<void> => {
+    try {
+        const result = await listPeopleService(listPeopleQuerySchema.parse(req.query));
+
+        res.status(200).json(result);
+    } catch (error) {
+        next(error);
+    }
+};
 
 export const getPerson: RequestHandler = async(req, res, next): Promise<void> => {
     try{

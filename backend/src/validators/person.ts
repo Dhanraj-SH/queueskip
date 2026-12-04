@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { paginationSchema } from './common';
 
 export const createPersonSchema = z.object({
     name: z.string().trim().min(2).max(60),
@@ -32,4 +33,13 @@ export const createPersonSchema = z.object({
         .optional(),
 });
 
+
+export const listPeopleQuerySchema = paginationSchema.extend({
+    q: z.preprocess(
+        (value) => (typeof value === 'string' ? value.trim() || undefined : value),
+        z.string().min(1).max(100).optional(),
+    ),
+});
+
 export type CreatePersonData = z.infer<typeof createPersonSchema>;
+export type ListPeopleQuery = z.infer<typeof listPeopleQuerySchema>;
