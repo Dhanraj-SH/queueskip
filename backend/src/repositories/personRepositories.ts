@@ -122,3 +122,35 @@ export const updatePerson = async ( personId: string, personData: UpdatePersonDa
 
     return updatedPerson;
 };
+
+export type DeletePersonResult =
+    | { status: 'not-found' }
+    | { status: 'in-use' }
+    | { status: 'deleted'; person: PersonRecord };
+
+export const deletePerson = async ( personId: string, session: ClientSession ): Promise<DeletePersonResult> => {
+    const person = await fetchPersonById(personId, session);
+
+    if (!person) {
+        return { status: 'not-found' };
+    }
+
+    const isPresent = await Movie.exists({
+        $or: [
+            { 'cast.personId': personId },
+            { 'crew.personId': personId },
+        ],
+    }).session(session);
+
+    if (isPresent) {
+        return { status: 'in-use' };
+    }
+
+    const deletedPerson = await Person.findByIdAndDelete(personId, { session });
+
+    if (!deletedPerson) {
+        return { status: 'not-found' };
+    }
+
+    return { status: 'deleted', person: deletedPerson };
+};

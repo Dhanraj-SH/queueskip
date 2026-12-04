@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { createPerson, getPersonById, listPeople, updatePerson } from "../repositories/personRepositories"
+import { createPerson, deletePerson, getPersonById, listPeople, updatePerson } from "../repositories/personRepositories"
 import { AppError } from "../utils/appError";
 import type { CreatePersonData, ListPeopleQuery, UpdatePersonData } from "../validators/person";
 
@@ -40,6 +40,30 @@ export const updatePersonService = async (personId: string, personData: UpdatePe
         }
 
         return person;
+    } finally {
+        await session.endSession();
+    }
+};
+
+export const deletePersonService = async ( personId: string ) => {
+    const session = await mongoose.startSession();
+
+    try {
+        const result = await session.withTransaction(() => deletePerson(personId, session));
+
+        if (!result) {
+            throw new AppError("Person deletion did not complete", 500);
+        }
+
+        if (result.status === 'not-found') {
+            throw new AppError("Person not found", 404);
+        }
+
+        if (result.status === 'in-use') {
+            throw new AppError("Person cannot be deleted while referenced by a movie", 409);
+        }
+
+        return result.person;
     } finally {
         await session.endSession();
     }
