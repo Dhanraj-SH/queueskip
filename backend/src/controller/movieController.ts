@@ -1,7 +1,17 @@
 import type { RequestHandler } from 'express';
-import { fetchMovieService, listMovieService, searchMoviesService } from '../service/movieService';
-import { listMovieQuerySchema, searchMovieQuerySchema } from '../validators/movie';
+import { createMovieService, fetchMovieService, listMovieService, searchMoviesService } from '../service/movieService';
+import { createMovieSchema, listMovieQuerySchema, searchMovieQuerySchema } from '../validators/movie';
 import { validateObjectId } from '../validators/common';
+
+export const createMovie: RequestHandler = async (req, res, next): Promise<void> => {
+    try {
+        const movie = await createMovieService(createMovieSchema.parse(req.body));
+
+        res.status(201).json({ movie });
+    } catch (error) {
+        next(error);
+    }
+};
 
 export const getMovieList: RequestHandler = async (req, res, next): Promise<void> => {
     try{

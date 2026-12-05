@@ -1,5 +1,9 @@
-import { getMovieById, listMovie, searchMovies } from '../repositories/movieRepositories';
-import type { ListMovieQuery, SearchMovieQuery } from '../validators/movie';
+import { createMovie, getMovieById, listMovie, searchMovies } from '../repositories/movieRepositories';
+import type { CreateMovieData, ListMovieQuery, SearchMovieQuery } from '../validators/movie';
+
+export const createMovieService = async (movieData: CreateMovieData) => {
+    return await createMovie(movieData);
+};
 
 export const listMovieService = async (query: ListMovieQuery) => {
     return await listMovie(query);

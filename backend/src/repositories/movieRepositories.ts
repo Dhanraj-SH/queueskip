@@ -1,5 +1,9 @@
 import Movie, { MovieRecord } from '../models/Movie';
-import type { ListMovieQuery, SearchMovieQuery } from '../validators/movie';
+import type { CreateMovieData, ListMovieQuery, SearchMovieQuery } from '../validators/movie';
+
+export const createMovie = async (movieData: CreateMovieData): Promise<MovieRecord> => {
+    return await Movie.create(movieData);
+};
 
 export const listMovie = async (query: ListMovieQuery) => {
     const { q, genre, language, certification, status, sortBy, order, page, limit } = query;
@@ -80,4 +84,4 @@ export const searchMovies = async (query: SearchMovieQuery) => {
             totalPages: Math.ceil(total / limit),
         },
     };
-}
+};
