@@ -50,6 +50,7 @@ export const createMovieSchema = z.object({
         .string()
         .trim()
         .max(2048)
+        .url()
         .refine((value) => /^https?:\/\//i.test(value), {
             message: 'posterUrl must be an HTTP or HTTPS URL',
         })
@@ -59,6 +60,7 @@ export const createMovieSchema = z.object({
         .string()
         .trim()
         .max(2048)
+        .url()
         .refine((value) => /^https?:\/\//i.test(value), {
             message: 'trailerUrl must be an HTTP or HTTPS URL',
         })
@@ -77,6 +79,58 @@ export const createMovieSchema = z.object({
         }),
 }).strict();
 
+export const updateMovieSchema = z.object({
+    title: z.string().trim().min(1).max(200).optional(),
+    synopsis: z.string().trim().min(5).max(3000).optional(),
+    runtimeMin: z.number().int().min(1).optional(),
+    language: z.preprocess(
+        (value) => (typeof value === 'string' ? value.trim().toLowerCase() : value),
+        z.enum(movieLanguages),
+    ).optional(),
+    releaseDate: z.coerce.date().optional(),
+    certification: z.preprocess(
+        (value) => (typeof value === 'string' ? value.trim().toUpperCase() : value),
+        z.enum(movieCertifications),
+    ).optional(),
+    posterUrl: z
+        .string()
+        .trim()
+        .max(2048)
+        .url()
+        .refine((value) => /^https?:\/\//i.test(value), {
+            message: 'posterUrl must be an HTTP or HTTPS URL',
+        })
+        .nullable()
+        .optional(),
+    trailerUrl: z
+        .string()
+        .trim()
+        .max(2048)
+        .url()
+        .refine((value) => /^https?:\/\//i.test(value), {
+            message: 'trailerUrl must be an HTTP or HTTPS URL',
+        })
+        .nullable()
+        .optional(),
+    status: z.preprocess(
+        (value) => (typeof value === 'string' ? value.trim().toUpperCase() : value),
+        z.enum(movieStatusValues),
+    ).optional(),
+    genres: z
+        .array(z.enum(movieGenres))
+        .min(1)
+        .max(6)
+        .refine((genres) => new Set(genres).size === genres.length, {
+            message: 'Genres must not contain duplicates',
+        })
+        .optional(),
+})
+    .strict()
+    .refine((data) => Object.keys(data).length > 0, {
+        message: 'At least one field must be provided',
+    });
+
 export type ListMovieQuery = z.infer<typeof listMovieQuerySchema>;
 export type SearchMovieQuery = z.infer<typeof searchMovieQuerySchema>;
 export type CreateMovieData = z.infer<typeof createMovieSchema>;
+export type UpdateMovieData = z.infer<typeof updateMovieSchema>;

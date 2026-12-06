@@ -1,8 +1,20 @@
 import Movie, { MovieRecord } from '../models/Movie';
-import type { CreateMovieData, ListMovieQuery, SearchMovieQuery } from '../validators/movie';
+import type { CreateMovieData, ListMovieQuery, SearchMovieQuery, UpdateMovieData } from '../validators/movie';
+
+export const getMovieById = async(movieId: string): Promise<MovieRecord | null> => {
+    return await Movie.findById(movieId);
+};
 
 export const createMovie = async (movieData: CreateMovieData): Promise<MovieRecord> => {
     return await Movie.create(movieData);
+};
+
+export const updateMovieById = async (movieId: string, movieData: UpdateMovieData): Promise<MovieRecord | null> => {
+    return await Movie.findByIdAndUpdate(
+        movieId,
+        { $set: movieData },
+        { returnDocument: 'after', runValidators: true },
+    );
 };
 
 export const listMovie = async (query: ListMovieQuery) => {
@@ -55,10 +67,6 @@ export const listMovie = async (query: ListMovieQuery) => {
             totalPages: Math.ceil(total / limit),
         },
     };
-};
-
-export const getMovieById = async(movieId: string) => {
-    return await Movie.findById(movieId);
 };
 
 export const searchMovies = async (query: SearchMovieQuery) => {
