@@ -1,4 +1,5 @@
-import { createMovie, getMovieById, listMovie, searchMovies, updateMovieById } from '../repositories/movieRepositories';
+import mongoose from 'mongoose';
+import { createMovie, deleteMovieById, getMovieById, listMovie, searchMovies, updateMovieById } from '../repositories/movieRepositories';
 import { AppError } from '../utils/appError';
 import type { CreateMovieData, ListMovieQuery, SearchMovieQuery, UpdateMovieData } from '../validators/movie';
 
@@ -14,6 +15,30 @@ export const updateMovieService = async (movieId: string, movieData: UpdateMovie
     }
 
     return movie;
+};
+
+export const deleteMovieService = async (movieId: string) => {
+    const session = await mongoose.startSession();
+
+    try {
+        const result = await session.withTransaction(() => deleteMovieById(movieId, session));
+
+        if (!result) {
+            throw new AppError('Movie deletion did not complete', 500);
+        }
+
+        if (result.status === 'not-found') {
+            throw new AppError('Movie not found', 404);
+        }
+
+        if (result.status === 'has-shows') {
+            throw new AppError('Movie has shows; set its status to ENDED instead', 409);
+        }
+
+        return result.movie;
+    } finally {
+        await session.endSession();
+    }
 };
 
 export const listMovieService = async (query: ListMovieQuery) => {

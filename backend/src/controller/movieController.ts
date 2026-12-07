@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express';
-import { createMovieService, fetchMovieService, listMovieService, searchMoviesService, updateMovieService } from '../service/movieService';
+import { createMovieService, deleteMovieService, fetchMovieService, listMovieService, searchMoviesService, updateMovieService } from '../service/movieService';
 import { createMovieSchema, listMovieQuerySchema, searchMovieQuerySchema, updateMovieSchema } from '../validators/movie';
 import { validateObjectId } from '../validators/common';
 
@@ -22,6 +22,18 @@ export const updateMovie: RequestHandler = async (req, res, next): Promise<void>
 
         res.status(200).json({ movie });
     } catch (error) {
+        next(error);
+    }
+};
+
+export const deleteMovie: RequestHandler = async (req, res, next): Promise<void> => {
+    try {
+        const movie = await deleteMovieService(validateObjectId.parse(req.params.id));
+
+        res.status(200).json({
+            movie
+        });
+    } catch(error) {
         next(error);
     }
 };
