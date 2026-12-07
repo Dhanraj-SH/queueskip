@@ -5,7 +5,8 @@
     "type": "module",
     "scripts": {
         "dev": "tsx watch src/server.ts",
-        "typecheck": "tsc --noEmit"
+        "typecheck": "tsc --noEmit",
+        "seed": "tsx scripts/seed.ts"
     },
     "dependencies": {
         "@types/jsonwebtoken": "^9.0.10",

@@ -53,12 +53,9 @@ export const deleteMovie: RequestHandler = async (req, res, next): Promise<void>
 
 export const getMovieList: RequestHandler = async (req, res, next): Promise<void> => {
     try{
-        const { movie, meta } = await listMovieService(listMovieQuerySchema.parse(req.query));
-    
-        res.status(200).json({
-            movie,
-            meta,
-        });
+        const result = await listMovieService(listMovieQuerySchema.parse(req.query));
+
+        res.status(200).json(result);
     } catch(error) {
         next(error);
     }

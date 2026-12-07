@@ -15,11 +15,9 @@ export const listPeople: RequestHandler = async (req, res, next): Promise<void> 
 
 export const getPerson: RequestHandler = async(req, res, next): Promise<void> => {
     try{
-        const person = await getPersonService(validateObjectId.parse(req.params.id));
+        const result = await getPersonService(validateObjectId.parse(req.params.id));
     
-        res.status(200).json({
-            person
-        });
+        res.status(200).json(result);
     } catch(error) {
         next(error);
     }

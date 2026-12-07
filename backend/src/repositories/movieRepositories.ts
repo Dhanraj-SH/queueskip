@@ -167,13 +167,10 @@ export const listMovie = async (query: ListMovieQuery) => {
     ]);
 
     return {
-        movie: movies,
-        meta: {
-            page,
-            limit,
-            total,
-            totalPages: Math.ceil(total / limit),
-        },
+        movies,
+        page,
+        limit,
+        total,
     };
 };
 

@@ -43,6 +43,7 @@ const personSchema = new Schema(
 );
 
 personSchema.index({ name: 1 });
+personSchema.index({ name: 'text' });
 personSchema.index(
     { name: 1, birthDate: 1 },
     {
