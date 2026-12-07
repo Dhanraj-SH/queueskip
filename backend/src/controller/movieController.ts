@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express';
-import { createMovieService, deleteMovieService, fetchMovieService, listMovieService, searchMoviesService, updateMovieService } from '../service/movieService';
-import { createMovieSchema, listMovieQuerySchema, searchMovieQuerySchema, updateMovieSchema } from '../validators/movie';
+import { createMovieService, deleteMovieService, fetchMovieService, listMovieService, searchMoviesService, setMovieCastService, updateMovieService } from '../service/movieService';
+import { createMovieSchema, listMovieQuerySchema, searchMovieQuerySchema, setMovieCastSchema, updateMovieSchema } from '../validators/movie';
 import { validateObjectId } from '../validators/common';
 
 export const createMovie: RequestHandler = async (req, res, next): Promise<void> => {
@@ -18,6 +18,19 @@ export const updateMovie: RequestHandler = async (req, res, next): Promise<void>
         const movie = await updateMovieService(
             validateObjectId.parse(req.params.id),
             updateMovieSchema.parse(req.body),
+        );
+
+        res.status(200).json({ movie });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const setMovieCast: RequestHandler = async (req, res, next): Promise<void> => {
+    try {
+        const movie = await setMovieCastService(
+            validateObjectId.parse(req.params.id),
+            setMovieCastSchema.parse(req.body),
         );
 
         res.status(200).json({ movie });

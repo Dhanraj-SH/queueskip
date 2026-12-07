@@ -5,7 +5,8 @@ import ReviewReport from '../models/ReviewReport';
 import ReviewVote from '../models/ReviewVote';
 import Show from '../models/Show';
 import Watchlist from '../models/Watchlist';
-import type { CreateMovieData, ListMovieQuery, SearchMovieQuery, UpdateMovieData } from '../validators/movie';
+import Person from '../models/Person';
+import type { CreateMovieData, ListMovieQuery, SearchMovieQuery, SetMovieCastData, UpdateMovieData } from '../validators/movie';
 
 export const getMovieById = async(movieId: string): Promise<MovieRecord | null> => {
     return await Movie.findById(movieId);
@@ -21,6 +22,69 @@ export const updateMovieById = async (movieId: string, movieData: UpdateMovieDat
         { $set: movieData },
         { returnDocument: 'after', runValidators: true },
     );
+};
+
+export type SetMovieCastResult =
+    | { status: 'not-found' }
+    | { status: 'missing-people'; personIds: string[] }
+    | { status: 'updated'; movie: MovieRecord };
+
+export const setMovieCastById = async ( movieId: string, castData: SetMovieCastData, session: ClientSession ): Promise<SetMovieCastResult> => {
+    const movieExists = await Movie.exists({ _id: movieId }).session(session);
+
+    if (!movieExists) {
+        return { status: 'not-found' };
+    }
+
+    const personIds = [...new Set([
+        ...castData.cast.map((member) => member.personId),
+        ...castData.crew.map((member) => member.personId),
+    ])];
+    const people = personIds.length > 0
+        ? await Person.find({ _id: { $in: personIds } })
+            .select('_id name')
+            .session(session)
+            .lean()
+        : [];
+    const namesById = new Map(
+        people.map((person) => [person._id.toString().toLowerCase(), person.name]),
+    );
+    const missingPersonIds = personIds.filter((personId) => !namesById.has(personId));
+
+    if (missingPersonIds.length > 0) {
+        return { status: 'missing-people', personIds: missingPersonIds };
+    }
+
+    const getPersonName = (personId: string): string => {
+        const name = namesById.get(personId);
+
+        if (name === undefined) {
+            throw new Error('Person name was not found after validating person references');
+        }
+
+        return name;
+    };
+
+    const movie = await Movie.findByIdAndUpdate(
+        movieId,
+        {
+            $set: {
+                cast: castData.cast.map((member) => ({
+                    ...member,
+                    name: getPersonName(member.personId),
+                })),
+                crew: castData.crew.map((member) => ({
+                    ...member,
+                    name: getPersonName(member.personId),
+                })),
+            },
+        },
+        { returnDocument: 'after', runValidators: true, session },
+    );
+
+    return movie
+        ? { status: 'updated', movie }
+        : { status: 'not-found' };
 };
 
 export type DeleteMovieResult =

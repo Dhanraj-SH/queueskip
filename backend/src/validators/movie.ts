@@ -3,7 +3,7 @@ import { movieGenres } from '../utils/genres';
 import { movieStatus, type MovieStatus } from '../utils/constants';
 import { movieLanguages } from '../utils/languages';
 import { movieCertifications } from '../utils/certifications';
-import { paginationSchema } from './common';
+import { paginationSchema, validateObjectId } from './common';
 
 const movieStatusValues = Object.values(movieStatus) as [MovieStatus, ...MovieStatus[]];
 
@@ -130,7 +130,24 @@ export const updateMovieSchema = z.object({
         message: 'At least one field must be provided',
     });
 
+export const setMovieCastSchema = z.object({
+    cast: z.array(
+        z.object({
+            personId: validateObjectId,
+            characterName: z.string().trim().min(1),
+            billingOrder: z.number().int().min(0),
+        }).strict(),
+    ).max(50),
+    crew: z.array(
+        z.object({
+            personId: validateObjectId,
+            job: z.string().trim().min(1),
+        }).strict(),
+    ).max(20),
+}).strict();
+
 export type ListMovieQuery = z.infer<typeof listMovieQuerySchema>;
 export type SearchMovieQuery = z.infer<typeof searchMovieQuerySchema>;
 export type CreateMovieData = z.infer<typeof createMovieSchema>;
 export type UpdateMovieData = z.infer<typeof updateMovieSchema>;
+export type SetMovieCastData = z.infer<typeof setMovieCastSchema>;
