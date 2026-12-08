@@ -1,5 +1,7 @@
+import type { ClientSession } from 'mongoose';
+import Movie from '../models/Movie';
 import Review from '../models/Review';
-import type { ListReviewQuery } from '../validators/review';
+import type { ListReviewQuery, SaveMyReviewData } from '../validators/review';
 
 export const listReviews = async (movieId: string, query: ListReviewQuery) => {
     const { page, limit, sort } = query;
@@ -29,5 +31,102 @@ export const listReviews = async (movieId: string, query: ListReviewQuery) => {
             total,
             totalPages: Math.ceil(total / limit),
         },
+    };
+};
+
+export type UpsertReviewResult = {
+    review: NonNullable<Awaited<ReturnType<typeof Review.findOneAndUpdate>>>;
+    created: boolean;
+};
+
+export const upsertReview = async ( movieId: string, userId: string, userName: string, reviewData: SaveMyReviewData, session: ClientSession ): Promise<UpsertReviewResult | null> => {
+    const movieExists = await Movie.exists({ _id: movieId }).session(session);
+
+    if (!movieExists) {
+        return null;
+    }
+
+    const filter = { movieId, userId };
+    const existingReview = await Review.findOne(filter).session(session);
+    const setFields: Record<string, unknown> = {
+        rating: reviewData.rating,
+        userName,
+    };
+    const unsetFields: Record<string, 1> = {};
+
+    if (reviewData.title === undefined) {
+        unsetFields.title = 1;
+    } else {
+        setFields.title = reviewData.title;
+    }
+
+    if (reviewData.body === undefined) {
+        unsetFields.body = 1;
+    } else {
+        setFields.body = reviewData.body;
+    }
+
+    const update = {
+        $set: setFields,
+        $setOnInsert: {
+            movieId,
+            userId,
+            verifiedViewer: false,
+            status: 'VISIBLE',
+        },
+        ...(Object.keys(unsetFields).length > 0 ? { $unset: unsetFields } : {}),
+    };
+
+    const review = await Review.findOneAndUpdate(filter, update, {
+        returnDocument: 'after',
+        runValidators: true,
+        upsert: true,
+        session,
+    });
+
+    if (!review) {
+        throw new Error('Review upsert did not return the saved review');
+    }
+
+    const ratingDelta = reviewData.rating - (existingReview?.rating ?? 0);
+    const countDelta = existingReview ? 0 : 1;
+
+    if (ratingDelta !== 0 || countDelta !== 0) {
+        const ratingUpdate = await Movie.updateOne(
+            { _id: movieId },
+            [
+                {
+                    $set: {
+                        ratingSum: {
+                            $add: [{ $ifNull: ['$ratingSum', 0] }, ratingDelta],
+                        },
+                        ratingCount: {
+                            $add: [{ $ifNull: ['$ratingCount', 0] }, countDelta],
+                        },
+                    },
+                },
+                {
+                    $set: {
+                        ratingAvg: {
+                            $cond: [
+                                { $gt: ['$ratingCount', 0] },
+                                { $divide: ['$ratingSum', '$ratingCount'] },
+                                0,
+                            ],
+                        },
+                    },
+                },
+            ],
+            { session },
+        );
+
+        if (ratingUpdate.matchedCount !== 1) {
+            throw new Error('Movie rating totals could not be updated');
+        }
+    }
+
+    return {
+        review,
+        created: !existingReview,
     };
 };

@@ -49,7 +49,9 @@ export const authenticate: RequestHandler = async (req, _res, next): Promise<voi
         }
 
         req.userId = user.id;
+        req.userName = user.name;
         req.userRole = user.role;
+        req.emailVerified = user.emailVerified;
         next();
     } catch (error) {
         next(error);
@@ -62,4 +64,21 @@ export const requireUserId = (req: Request): string => {
     }
 
     return req.userId;
+};
+
+export const requireUserName = (req: Request): string => {
+    if (!req.userName) {
+        throw new AppError('Authentication is required', 401);
+    }
+
+    return req.userName;
+};
+
+export const requireVerified: RequestHandler = (req, _res, next): void => {
+    if (!req.emailVerified) {
+        next(new AppError('Email verification is required', 403));
+        return;
+    }
+
+    next();
 };

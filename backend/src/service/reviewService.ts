@@ -1,6 +1,26 @@
-import { listReviews } from "../repositories/reviewRepositories";
-import { ListReviewQuery } from "../validators/review";
+import mongoose from 'mongoose';
+import { listReviews, upsertReview } from "../repositories/reviewRepositories";
+import { AppError } from '../utils/appError';
+import { ListReviewQuery, SaveMyReviewData } from "../validators/review";
 
 export const listReviewsService = async (movieId: string, query: ListReviewQuery) => {
     return await listReviews(movieId, query);
+};
+
+export const saveMyReviewService = async (movieId: string, userId: string, userName: string, reviewData: SaveMyReviewData) => {
+    const session = await mongoose.startSession();
+
+    try {
+        const result = await session.withTransaction(() =>
+            upsertReview(movieId, userId, userName, reviewData, session),
+        );
+
+        if (!result) {
+            throw new AppError('Movie not found', 404);
+        }
+
+        return result;
+    } finally {
+        await session.endSession();
+    }
 };

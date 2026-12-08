@@ -8,4 +8,11 @@ export const listReviewQuerySchema = paginationSchema.extend({
     ),
 });
 
+export const saveMyReviewSchema = z.object({
+    rating: z.number().int().min(1).max(10),
+    title: z.string().trim().max(100).optional(),
+    body: z.string().trim().max(2000).optional(),
+}).strict();
+
 export type ListReviewQuery = z.infer<typeof listReviewQuerySchema>;
+export type SaveMyReviewData = z.infer<typeof saveMyReviewSchema>;
