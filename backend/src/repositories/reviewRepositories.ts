@@ -1,6 +1,8 @@
 import type { ClientSession } from 'mongoose';
 import Movie from '../models/Movie';
 import Review from '../models/Review';
+import ReviewReport from '../models/ReviewReport';
+import ReviewVote from '../models/ReviewVote';
 import type { ListReviewQuery, SaveMyReviewData } from '../validators/review';
 
 export const listReviews = async (movieId: string, query: ListReviewQuery) => {
@@ -129,4 +131,58 @@ export const upsertReview = async ( movieId: string, userId: string, userName: s
         review,
         created: !existingReview,
     };
+};
+
+export const deleteMyReview = async ( movieId: string, userId: string, session: ClientSession ) => {
+    const review = await Review.findOne({ movieId, userId }).session(session);
+
+    if (!review) {
+        return null;
+    }
+
+    const ratingUpdate = await Movie.updateOne(
+        { _id: movieId },
+        [
+            {
+                $set: {
+                    ratingSum: {
+                        $subtract: [{ $ifNull: ['$ratingSum', 0] }, review.rating],
+                    },
+                    ratingCount: {
+                        $subtract: [{ $ifNull: ['$ratingCount', 0] }, 1],
+                    },
+                },
+            },
+            {
+                $set: {
+                    ratingAvg: {
+                        $cond: [
+                            { $gt: ['$ratingCount', 0] },
+                            { $divide: ['$ratingSum', '$ratingCount'] },
+                            0,
+                        ],
+                    },
+                },
+            },
+        ],
+        { session },
+    );
+
+    if (ratingUpdate.matchedCount !== 1) {
+        throw new Error('Movie rating totals could not be updated while deleting review');
+    }
+
+    await ReviewVote.deleteMany({ reviewId: review._id }, { session });
+    await ReviewReport.deleteMany({ reviewId: review._id }, { session });
+
+    const deletedReview = await Review.findOneAndDelete(
+        { _id: review._id, movieId, userId },
+        { session },
+    );
+
+    if (!deletedReview) {
+        throw new Error('Review disappeared while deleting it');
+    }
+
+    return deletedReview;
 };

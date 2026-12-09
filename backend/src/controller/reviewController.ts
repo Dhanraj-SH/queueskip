@@ -1,5 +1,5 @@
 import { RequestHandler } from "express";
-import { listReviewsService, saveMyReviewService } from "../service/reviewService";
+import { deleteMyReviewService, listReviewsService, saveMyReviewService } from "../service/reviewService";
 import { validateObjectId } from "../validators/common";
 import { listReviewQuerySchema, saveMyReviewSchema } from "../validators/review";
 import { requireUserId, requireUserName } from "../middleware/authMiddleware";
@@ -27,6 +27,19 @@ export const saveMyReview: RequestHandler = async (req, res, next): Promise<void
 
         res.status(result.created ? 201 : 200).json({ review: result.review });
     } catch(error) {
+        next(error);
+    }
+};
+
+export const deleteMyReview: RequestHandler = async (req, res, next): Promise<void> => {
+    try {
+        const review = await deleteMyReviewService(
+            validateObjectId.parse(req.params.id),
+            requireUserId(req),
+        );
+
+        res.status(200).json({ review });
+    } catch (error) {
         next(error);
     }
 };
