@@ -243,3 +243,60 @@ export const toggleReviewHelpful = async (
         helpfulCount: updatedReview.helpfulCount,
     };
 };
+
+export type ReportReviewResult = {
+    report: NonNullable<Awaited<ReturnType<typeof ReviewReport.create>>>;
+    reportCount: number;
+};
+
+export const reportReview = async (
+    reviewId: string,
+    userId: string,
+    reportData: import('../validators/review').ReportReviewData,
+    session: ClientSession,
+): Promise<ReportReviewResult | 'not-found' | 'own-review' | 'already-reported'> => {
+    const review = await Review.findById(reviewId).session(session);
+
+    if (!review) {
+        return 'not-found';
+    }
+
+    if (review.userId.toString() === userId) {
+        return 'own-review';
+    }
+
+    const existingReport = await ReviewReport.findOne({
+        reviewId: review._id,
+        userId,
+    }).session(session);
+
+    if (existingReport) {
+        return 'already-reported';
+    }
+
+    const report = await ReviewReport.create(
+        {
+            reviewId: review._id,
+            userId,
+            reason: reportData.reason,
+            ...(reportData.note !== undefined ? { note: reportData.note } : {}),
+            status: 'OPEN',
+        },
+        { session },
+    );
+
+    const updatedReview = await Review.findByIdAndUpdate(
+        review._id,
+        { $inc: { reportCount: 1 } },
+        { returnDocument: 'after', runValidators: true, session },
+    );
+
+    if (!updatedReview) {
+        throw new Error('Review disappeared while submitting report');
+    }
+
+    return {
+        report,
+        reportCount: updatedReview.reportCount,
+    };
+};

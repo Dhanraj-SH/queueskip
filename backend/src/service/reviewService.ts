@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
-import { deleteMyReview, listReviews, toggleReviewHelpful, upsertReview } from "../repositories/reviewRepositories";
+import { deleteMyReview, listReviews, reportReview, toggleReviewHelpful, upsertReview } from "../repositories/reviewRepositories";
 import { AppError } from '../utils/appError';
-import { ListReviewQuery, SaveMyReviewData } from "../validators/review";
+import { ListReviewQuery, ReportReviewData, SaveMyReviewData } from "../validators/review";
 
 export const listReviewsService = async (movieId: string, query: ListReviewQuery) => {
     return await listReviews(movieId, query);
@@ -53,6 +53,36 @@ export const toggleReviewHelpfulService = async (reviewId: string, userId: strin
 
         if (result === 'not-found') {
             throw new AppError('Review not found', 404);
+        }
+
+        return result;
+    } finally {
+        await session.endSession();
+    }
+};
+
+export const reportReviewService = async (
+    reviewId: string,
+    userId: string,
+    reportData: ReportReviewData,
+) => {
+    const session = await mongoose.startSession();
+
+    try {
+        const result = await session.withTransaction(() =>
+            reportReview(reviewId, userId, reportData, session),
+        );
+
+        if (result === 'not-found') {
+            throw new AppError('Review not found', 404);
+        }
+
+        if (result === 'own-review') {
+            throw new AppError('You cannot report your own review', 400);
+        }
+
+        if (result === 'already-reported') {
+            throw new AppError('You have already reported this review', 409);
         }
 
         return result;

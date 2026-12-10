@@ -14,5 +14,11 @@ export const saveMyReviewSchema = z.object({
     body: z.string().trim().max(2000).optional(),
 }).strict();
 
+export const reportReviewSchema = z.object({
+    reason: z.string().trim().min(1).max(100),
+    note: z.string().trim().max(1000).optional(),
+}).strict();
+
 export type ListReviewQuery = z.infer<typeof listReviewQuerySchema>;
 export type SaveMyReviewData = z.infer<typeof saveMyReviewSchema>;
+export type ReportReviewData = z.infer<typeof reportReviewSchema>;
