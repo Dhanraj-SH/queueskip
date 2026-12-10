@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { deleteMyReview, listReviews, upsertReview } from "../repositories/reviewRepositories";
+import { deleteMyReview, listReviews, toggleReviewHelpful, upsertReview } from "../repositories/reviewRepositories";
 import { AppError } from '../utils/appError';
 import { ListReviewQuery, SaveMyReviewData } from "../validators/review";
 
@@ -38,6 +38,24 @@ export const deleteMyReviewService = async (movieId: string, userId: string) => 
         }
 
         return review;
+    } finally {
+        await session.endSession();
+    }
+};
+
+export const toggleReviewHelpfulService = async (reviewId: string, userId: string) => {
+    const session = await mongoose.startSession();
+
+    try {
+        const result = await session.withTransaction(() =>
+            toggleReviewHelpful(reviewId, userId, session),
+        );
+
+        if (result === 'not-found') {
+            throw new AppError('Review not found', 404);
+        }
+
+        return result;
     } finally {
         await session.endSession();
     }

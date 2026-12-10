@@ -186,3 +186,60 @@ export const deleteMyReview = async ( movieId: string, userId: string, session: 
 
     return deletedReview;
 };
+
+export type ToggleReviewHelpfulResult = {
+    voted: boolean;
+    helpfulCount: number;
+};
+
+export const toggleReviewHelpful = async (
+    reviewId: string,
+    userId: string,
+    session: ClientSession,
+): Promise<ToggleReviewHelpfulResult | 'not-found'> => {
+    const review = await Review.findById(reviewId).session(session);
+
+    if (!review) {
+        return 'not-found';
+    }
+
+    const existingVote = await ReviewVote.findOne({
+        reviewId: review._id,
+        userId,
+    }).session(session);
+
+    let delta: -1 | 1;
+    let voted: boolean;
+
+    if (existingVote) {
+        await ReviewVote.deleteOne({
+            _id: existingVote._id,
+            reviewId: review._id,
+            userId,
+        }).session(session);
+        delta = -1;
+        voted = false;
+    } else {
+        await ReviewVote.create(
+            [{ reviewId: review._id, userId }],
+            { session },
+        );
+        delta = 1;
+        voted = true;
+    }
+
+    const updatedReview = await Review.findByIdAndUpdate(
+        review._id,
+        { $inc: { helpfulCount: delta } },
+        { returnDocument: 'after', runValidators: true, session },
+    );
+
+    if (!updatedReview) {
+        throw new Error('Review disappeared while toggling helpful vote');
+    }
+
+    return {
+        voted,
+        helpfulCount: updatedReview.helpfulCount,
+    };
+};
