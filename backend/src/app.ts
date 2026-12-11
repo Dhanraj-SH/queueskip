@@ -13,6 +13,13 @@ import meRoutes from './routes/meRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import personRoutes from './routes/personRoutes.js';
 import reviewRoutes from './routes/reviewRoutes.js';
+import watchlistRoutes from './routes/watchlistRoutes.js';
+import showRoutes from './routes/showRoutes.js';
+import holdRoutes from './routes/holdRoutes.js';
+import orderRoutes from './routes/orderRoutes.js';
+import offerRoutes from './routes/offerRoutes.js';
+import { globalApiRateLimit } from './middleware/rateLimit.js';
+import webhookRoutes from './routes/webhookRoutes.js';
 
 const app = express();
 
@@ -24,9 +31,10 @@ app.use(
         credentials: true,
     }),
 );
+app.use('/api', globalApiRateLimit);
+app.use('/api/webhooks', express.raw({ type: 'application/json', limit: '100kb' }), webhookRoutes);
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
-
 app.get('/healthz', (_req, res) => {
     res.status(200).json({ data: { status: 'ok' } });
 });
@@ -56,6 +64,11 @@ app.use('/api/me', meRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/people', personRoutes);
 app.use('/api/reviews', reviewRoutes);
+app.use('/api/watchlist', watchlistRoutes);
+app.use('/api/shows', showRoutes);
+app.use('/api/holds', holdRoutes);
+app.use('/api/orders', orderRoutes);
+app.use('/api/offers', offerRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

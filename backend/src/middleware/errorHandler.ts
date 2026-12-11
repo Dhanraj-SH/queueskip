@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler, Request, RequestHandler, Response } from 'express';
 import { ZodError } from 'zod';
+import { AppError } from '../utils/appError';
 
 type HttpErrorLike = {
     status?: unknown;
@@ -52,8 +53,8 @@ const messageForStatus = (status: number): string => {
     }
 };
 
-const send = (res: Response, status: number, message: string): void => {
-    res.status(status).json({ message });
+const send = (res: Response, status: number, message: string, code?: string): void => {
+    res.status(status).json({ message, ...(code ? { code } : {}) });
 };
 
 export const errorHandler: ErrorRequestHandler = ( error: unknown, req: Request, res: Response, next ): void => {
@@ -68,7 +69,11 @@ export const errorHandler: ErrorRequestHandler = ( error: unknown, req: Request,
         console.error('Request failed:', { requestId: req.requestId, error });
     }
 
-    send(res, status, messageForStatus(status));
+    const message = error instanceof AppError ? error.message : messageForStatus(status);
+    const code = error instanceof AppError && /^[A-Z][A-Z0-9_]{2,63}$/.test(error.message)
+        ? error.message
+        : undefined;
+    send(res, status, message, code);
 };
 
 export const notFoundHandler: RequestHandler = (_req, res): void => {

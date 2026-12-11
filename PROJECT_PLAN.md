@@ -1209,12 +1209,7 @@ npx autocannon -c 50 -a 50 -m POST \
 
 ### 10.1 Every route
 
-**Implementation status (current baseline):**
-- `/healthz` and `/readyz` are implemented.
-- The auth handlers for register, login, refresh, logout and current user are mounted.
-- Profile and admin-user routes for Week 1 are not mounted yet.
-- Movie list/detail handlers are mounted; movie text search and the remaining catalog routes are not mounted yet.
-- Existing handler names are `createUser`, `loginUser`, `refresh`, `logout`, `fetchUser`, `getMovieList` and `getMovie`.
+**Implementation status:** The API groups in this table are mounted in the backend. Google sign-in and payment webhooks require their optional secrets/IDs; payments use a fake provider for local testing. Automated test suites are not configured yet. Keep this plan as the specification when extending and validating the flows.
 
 | Week | Method and path | Who | Limit | Handler | What it does |
 |---|---|---|---|---|---|

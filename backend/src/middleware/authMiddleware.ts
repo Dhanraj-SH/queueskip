@@ -76,7 +76,7 @@ export const requireUserName = (req: Request): string => {
 
 export const requireVerified: RequestHandler = (req, _res, next): void => {
     if (!req.emailVerified) {
-        next(new AppError('Email verification is required', 403));
+        next(new AppError('EMAIL_NOT_VERIFIED', 403));
         return;
     }
 

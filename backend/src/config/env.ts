@@ -7,7 +7,7 @@ const envSchema = z.object({
     JWT_ACCESS_SECRET: z.string().trim().min(16),
     JWT_REFRESH_SECRET: z.string().trim().min(16),
     ADMIN_EMAIL: z.string().trim().toLowerCase().pipe(z.email()).optional(),
-    COOKIE_SAME_SITE: z.enum(['lax', 'none', 'strict']).default('none'),
+    COOKIE_SAME_SITE: z.enum(['lax', 'none', 'strict']).default('lax'),
     COOKIE_ORIGINS: z.string().default('http://localhost:5173'),
     COOKIE_DOMAIN: z.string().optional(),
     MONGODB_URI: z.string().min(1),

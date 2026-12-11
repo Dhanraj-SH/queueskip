@@ -3,6 +3,7 @@ import { loginSchema, registerSchema } from '../validators/auth';
 import { createUserService, fetchUserService, loginUserService, logoutSessionService, refreshSessionService, } from '../service/authService';
 import { clearRefreshCookie, COOKIE_NAME, setRefreshCookie } from '../utils/refreshCookie';
 import { requireUserId } from '../middleware/authMiddleware';
+import { createVerificationToken } from './authExtraController';
 
 const readRefreshToken = (req: Request): string | undefined => {
     const fromCookie: unknown = req.cookies?.[COOKIE_NAME];
@@ -16,6 +17,7 @@ const readRefreshToken = (req: Request): string | undefined => {
 export const createUser: RequestHandler = async (req, res, next): Promise<void> => {
     try {
         const user = await createUserService(registerSchema.parse(req.body));
+        await createVerificationToken(String(user._id), user.email);
 
         res.status(201).json({
             data: {

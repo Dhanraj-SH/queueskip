@@ -1,6 +1,6 @@
-import type { ClientSession } from 'mongoose';
+import type { ClientSession, HydratedDocument } from 'mongoose';
 import Movie from '../models/Movie';
-import Review from '../models/Review';
+import Review, { type ReviewRecord } from '../models/Review';
 import ReviewReport from '../models/ReviewReport';
 import ReviewVote from '../models/ReviewVote';
 import type { ListReviewQuery, SaveMyReviewData } from '../validators/review';
@@ -37,11 +37,18 @@ export const listReviews = async (movieId: string, query: ListReviewQuery) => {
 };
 
 export type UpsertReviewResult = {
-    review: NonNullable<Awaited<ReturnType<typeof Review.findOneAndUpdate>>>;
+    review: HydratedDocument<ReviewRecord>;
     created: boolean;
 };
 
-export const upsertReview = async ( movieId: string, userId: string, userName: string, reviewData: SaveMyReviewData, session: ClientSession ): Promise<UpsertReviewResult | null> => {
+export const upsertReview = async (
+    movieId: string,
+    userId: string,
+    userName: string,
+    reviewData: SaveMyReviewData,
+    verifiedViewer: boolean,
+    session: ClientSession,
+): Promise<UpsertReviewResult | null> => {
     const movieExists = await Movie.exists({ _id: movieId }).session(session);
 
     if (!movieExists) {
@@ -53,6 +60,7 @@ export const upsertReview = async ( movieId: string, userId: string, userName: s
     const setFields: Record<string, unknown> = {
         rating: reviewData.rating,
         userName,
+        verifiedViewer,
     };
     const unsetFields: Record<string, 1> = {};
 
@@ -73,7 +81,6 @@ export const upsertReview = async ( movieId: string, userId: string, userName: s
         $setOnInsert: {
             movieId,
             userId,
-            verifiedViewer: false,
             status: 'VISIBLE',
         },
         ...(Object.keys(unsetFields).length > 0 ? { $unset: unsetFields } : {}),
